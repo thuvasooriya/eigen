@@ -1,0 +1,18 @@
+.{
+    .name = .eigen,
+    .version = "5.0.0",
+    .fingerprint = 0x2ec6b9b15826f0b6,
+    .minimum_zig_version = "0.15.2",
+    .dependencies = .{
+        .eigen = .{
+            .url = "https://gitlab.com/libeigen/eigen/-/archive/5.0.0/eigen-5.0.0.tar.gz",
+            .hash = "N-V-__8AAP-IBgF1lolVJrYv5iaZt-JV4jFkD2yQWlZMdHnm",
+        },
+    },
+    .paths = .{
+        "build.zig",
+        "build.zig.zon",
+        "src",
+        "examples",
+    },
+}
