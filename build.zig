@@ -18,17 +18,17 @@ pub fn build(b: *std.Build) void {
     eigen_c_lib.addIncludePath(eigen_dep.path(""));
     eigen_c_lib.addIncludePath(b.path("src"));
     eigen_c_lib.addCSourceFiles(.{
-        .files = &.{"src/eigen_c.cpp"},
+        .files = &.{"src/bindings.cpp"},
         .flags = &.{
             "-std=c++17",
             "-fno-exceptions",
         },
     });
-    eigen_c_lib.installHeader(b.path("src/eigen_c.h"), "eigen_c.h");
+    eigen_c_lib.installHeader(b.path("src/bindings.h"), "bindings.h");
     b.installArtifact(eigen_c_lib);
 
     const mod = b.addModule("eigen", .{
-        .root_source_file = b.path("src/root.zig"),
+        .root_source_file = b.path("src/bindings.zig"),
         .target = target,
         .optimize = optimize,
     });
@@ -57,7 +57,7 @@ pub fn build(b: *std.Build) void {
 
     const zig_tests = b.addTest(.{
         .root_module = b.createModule(.{
-            .root_source_file = b.path("src/root.zig"),
+            .root_source_file = b.path("src/tests.zig"),
             .target = target,
             .optimize = optimize,
         }),

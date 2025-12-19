@@ -1,0 +1,836 @@
+{
+  "version": "5.0.0",
+  "scalar_types": {
+    "f": { "c": "float", "zig": "f32", "cpp": "float" },
+    "d": { "c": "double", "zig": "f64", "cpp": "double" }
+  },
+  "types": {
+    "Matrix": {
+      "sizes": [2, 3, 4],
+      "scalars": ["f", "d"],
+      "data_size": "size * size",
+      "eigen_type": "Matrix{size}{S}",
+      "category": "matrix"
+    },
+    "Vector": {
+      "sizes": [2, 3, 4],
+      "scalars": ["f", "d"],
+      "data_size": "size",
+      "eigen_type": "Vector{size}{S}",
+      "category": "vector"
+    },
+    "Quaternion": {
+      "sizes": [null],
+      "scalars": ["f", "d"],
+      "data_size": 4,
+      "eigen_type": "Quaternion{s}",
+      "category": "quaternion"
+    },
+    "AngleAxis": {
+      "sizes": [null],
+      "scalars": ["f", "d"],
+      "data_size": 4,
+      "eigen_type": "AngleAxis{s}",
+      "category": "angle_axis"
+    },
+    "MatrixX": {
+      "sizes": [null],
+      "scalars": ["f", "d"],
+      "data_size": "dynamic",
+      "eigen_type": "MatrixX{s}",
+      "category": "dynamic_matrix"
+    },
+    "VectorX": {
+      "sizes": [null],
+      "scalars": ["f", "d"],
+      "data_size": "dynamic",
+      "eigen_type": "VectorX{s}",
+      "category": "dynamic_vector"
+    }
+  },
+  "operations": {
+    "Matrix": [
+      {
+        "name": "set_zero",
+        "args": ["out:self"],
+        "ret": "void",
+        "cpp": "{out}.setZero();"
+      },
+      {
+        "name": "set_identity",
+        "args": ["out:self"],
+        "ret": "void",
+        "cpp": "{out}.setIdentity();"
+      },
+      {
+        "name": "add",
+        "args": ["self", "other", "out"],
+        "ret": "void",
+        "cpp": "{out} = {self} + {other};"
+      },
+      {
+        "name": "sub",
+        "args": ["self", "other", "out"],
+        "ret": "void",
+        "cpp": "{out} = {self} - {other};"
+      },
+      {
+        "name": "mul",
+        "args": ["self", "other", "out"],
+        "ret": "void",
+        "cpp": "{out} = {self} * {other};"
+      },
+      {
+        "name": "scale",
+        "args": ["self", "scalar", "out"],
+        "ret": "void",
+        "cpp": "{out} = {self} * {scalar};"
+      },
+      {
+        "name": "transpose",
+        "args": ["self", "out"],
+        "ret": "void",
+        "cpp": "{out} = {self}.transpose();"
+      },
+      {
+        "name": "inverse",
+        "args": ["self", "out"],
+        "ret": "bool",
+        "cpp": "{E} mat = {self}; bool ok; {E} inv; mat.computeInverseWithCheck(inv, ok); if (ok) {{ {out} = inv; }} return ok;"
+      },
+      {
+        "name": "determinant",
+        "args": ["self"],
+        "ret": "scalar",
+        "cpp": "return {self}.determinant();"
+      },
+      {
+        "name": "norm",
+        "args": ["self"],
+        "ret": "scalar",
+        "cpp": "return {self}.norm();"
+      },
+      {
+        "name": "trace",
+        "args": ["self"],
+        "ret": "scalar",
+        "cpp": "return {self}.trace();"
+      },
+      {
+        "name": "mul_vector",
+        "args": ["self", "vector", "out_vector"],
+        "ret": "void",
+        "cpp": "{out_vector} = {self} * {vector};"
+      },
+      {
+        "name": "coeff",
+        "args": ["self", "row", "col"],
+        "ret": "scalar",
+        "cpp": "return {self}({row}, {col});"
+      },
+      {
+        "name": "set_coeff",
+        "args": ["out:self", "row", "col", "scalar"],
+        "ret": "void",
+        "cpp": "{out}({row}, {col}) = {scalar};"
+      },
+      {
+        "name": "lu_solve",
+        "args": ["self", "b:vector", "x:out_vector"],
+        "ret": "void",
+        "cpp": "{x} = {self}.partialPivLu().solve({b});"
+      },
+      {
+        "name": "cholesky_solve",
+        "args": ["self", "b:vector", "x:out_vector"],
+        "ret": "bool",
+        "cpp": "Eigen::LLT<{E}> llt({self}); if (llt.info() != Eigen::Success) return false; {x} = llt.solve({b}); return true;"
+      },
+      {
+        "name": "ldlt_solve",
+        "args": ["self", "b:vector", "x:out_vector"],
+        "ret": "bool",
+        "cpp": "Eigen::LDLT<{E}> ldlt({self}); if (ldlt.info() != Eigen::Success) return false; {x} = ldlt.solve({b}); return true;"
+      },
+      {
+        "name": "qr_solve",
+        "args": ["self", "b:vector", "x:out_vector"],
+        "ret": "void",
+        "cpp": "{x} = {self}.householderQr().solve({b});"
+      },
+      {
+        "name": "svd",
+        "args": ["self", "u:out", "s:out_vector", "v:out"],
+        "ret": "void",
+        "cpp": "Eigen::JacobiSVD<{E}> svd({self}, Eigen::ComputeFullU | Eigen::ComputeFullV); {u} = svd.matrixU(); {s} = svd.singularValues(); {v} = svd.matrixV();"
+      },
+      {
+        "name": "eigenvalues",
+        "args": ["self", "values:out_vector"],
+        "ret": "bool",
+        "cpp": "Eigen::SelfAdjointEigenSolver<{E}> es({self}); if (es.info() != Eigen::Success) return false; {values} = es.eigenvalues(); return true;"
+      },
+      {
+        "name": "eigenvectors",
+        "args": ["self", "values:out_vector", "vectors:out"],
+        "ret": "bool",
+        "cpp": "Eigen::SelfAdjointEigenSolver<{E}> es({self}); if (es.info() != Eigen::Success) return false; {values} = es.eigenvalues(); {vectors} = es.eigenvectors(); return true;"
+      }
+    ],
+    "Vector": [
+      {
+        "name": "set_zero",
+        "args": ["out:self"],
+        "ret": "void",
+        "cpp": "{out}.setZero();"
+      },
+      {
+        "name": "add",
+        "args": ["self", "other", "out"],
+        "ret": "void",
+        "cpp": "{out} = {self} + {other};"
+      },
+      {
+        "name": "sub",
+        "args": ["self", "other", "out"],
+        "ret": "void",
+        "cpp": "{out} = {self} - {other};"
+      },
+      {
+        "name": "scale",
+        "args": ["self", "scalar", "out"],
+        "ret": "void",
+        "cpp": "{out} = {self} * {scalar};"
+      },
+      {
+        "name": "dot",
+        "args": ["self", "other"],
+        "ret": "scalar",
+        "cpp": "return {self}.dot({other});"
+      },
+      {
+        "name": "norm",
+        "args": ["self"],
+        "ret": "scalar",
+        "cpp": "return {self}.norm();"
+      },
+      {
+        "name": "squared_norm",
+        "args": ["self"],
+        "ret": "scalar",
+        "cpp": "return {self}.squaredNorm();"
+      },
+      {
+        "name": "normalize",
+        "args": ["self", "out"],
+        "ret": "void",
+        "cpp": "{out} = {self}.normalized();"
+      },
+      {
+        "name": "cross",
+        "args": ["self", "other", "out"],
+        "ret": "void",
+        "cpp": "{out} = {self}.cross({other});",
+        "only_sizes": [3]
+      },
+      {
+        "name": "coeff",
+        "args": ["self", "index"],
+        "ret": "scalar",
+        "cpp": "return {self}({index});"
+      },
+      {
+        "name": "set_coeff",
+        "args": ["out:self", "index", "scalar"],
+        "ret": "void",
+        "cpp": "{out}({index}) = {scalar};"
+      }
+    ],
+    "Quaternion": [
+      {
+        "name": "set_identity",
+        "args": ["out:self"],
+        "ret": "void",
+        "cpp": "{out} = {E}::Identity();"
+      },
+      {
+        "name": "from_axis_angle",
+        "args": ["axis:vector3", "angle:scalar", "out"],
+        "ret": "void",
+        "cpp": "{out} = {E}(AngleAxis{s}({angle}, {axis}));"
+      },
+      {
+        "name": "from_rotation_matrix",
+        "args": ["m:matrix3", "out"],
+        "ret": "void",
+        "cpp": "{out} = {E}({m});"
+      },
+      {
+        "name": "to_rotation_matrix",
+        "args": ["self", "out:matrix3"],
+        "ret": "void",
+        "cpp": "{out} = {self}.toRotationMatrix();"
+      },
+      {
+        "name": "mul",
+        "args": ["self", "other", "out"],
+        "ret": "void",
+        "cpp": "{out} = {self} * {other};"
+      },
+      {
+        "name": "conjugate",
+        "args": ["self", "out"],
+        "ret": "void",
+        "cpp": "{out} = {self}.conjugate();"
+      },
+      {
+        "name": "inverse",
+        "args": ["self", "out"],
+        "ret": "void",
+        "cpp": "{out} = {self}.inverse();"
+      },
+      {
+        "name": "normalize",
+        "args": ["self", "out"],
+        "ret": "void",
+        "cpp": "{out} = {self}.normalized();"
+      },
+      {
+        "name": "rotate_vector",
+        "args": ["self", "v:vector3", "out:vector3"],
+        "ret": "void",
+        "cpp": "{out} = {self} * {v};"
+      },
+      {
+        "name": "slerp",
+        "args": ["self", "other", "t:scalar", "out"],
+        "ret": "void",
+        "cpp": "{out} = {self}.slerp({t}, {other});"
+      },
+      {
+        "name": "norm",
+        "args": ["self"],
+        "ret": "scalar",
+        "cpp": "return {self}.norm();"
+      },
+      {
+        "name": "dot",
+        "args": ["self", "other"],
+        "ret": "scalar",
+        "cpp": "return {self}.dot({other});"
+      },
+      {
+        "name": "w",
+        "args": ["self"],
+        "ret": "scalar",
+        "cpp": "return {self}.w();"
+      },
+      {
+        "name": "x",
+        "args": ["self"],
+        "ret": "scalar",
+        "cpp": "return {self}.x();"
+      },
+      {
+        "name": "y",
+        "args": ["self"],
+        "ret": "scalar",
+        "cpp": "return {self}.y();"
+      },
+      {
+        "name": "z",
+        "args": ["self"],
+        "ret": "scalar",
+        "cpp": "return {self}.z();"
+      }
+    ],
+    "AngleAxis": [
+      {
+        "name": "from_angle_axis",
+        "args": ["a:scalar", "ax:vector3", "out"],
+        "ret": "void",
+        "cpp": "{E} aa({a}, {ax}); out->data[0] = aa.angle(); out->data[1] = aa.axis().x(); out->data[2] = aa.axis().y(); out->data[3] = aa.axis().z();"
+      },
+      {
+        "name": "from_quaternion",
+        "args": ["q:quaternion", "out"],
+        "ret": "void",
+        "cpp": "{E} aa({q}); out->data[0] = aa.angle(); out->data[1] = aa.axis().x(); out->data[2] = aa.axis().y(); out->data[3] = aa.axis().z();"
+      },
+      {
+        "name": "from_rotation_matrix",
+        "args": ["m:matrix3", "out"],
+        "ret": "void",
+        "cpp": "{E} aa({m}); out->data[0] = aa.angle(); out->data[1] = aa.axis().x(); out->data[2] = aa.axis().y(); out->data[3] = aa.axis().z();"
+      },
+      {
+        "name": "to_quaternion",
+        "args": ["self", "out:quaternion"],
+        "ret": "void",
+        "cpp": "{E} aa(self->data[0], Vector3{S}(self->data[1], self->data[2], self->data[3])); {out} = Quaternion{s}(aa);"
+      },
+      {
+        "name": "to_rotation_matrix",
+        "args": ["self", "out:matrix3"],
+        "ret": "void",
+        "cpp": "{E} aa(self->data[0], Vector3{S}(self->data[1], self->data[2], self->data[3])); {out} = aa.toRotationMatrix();"
+      },
+      {
+        "name": "angle",
+        "args": ["self"],
+        "ret": "scalar",
+        "cpp": "return self->data[0];"
+      },
+      {
+        "name": "axis",
+        "args": ["self", "out:vector3"],
+        "ret": "void",
+        "cpp": "{out} = Vector3{S}(self->data[1], self->data[2], self->data[3]);"
+      },
+      {
+        "name": "inverse",
+        "args": ["self", "out"],
+        "ret": "void",
+        "cpp": "{E} aa(self->data[0], Vector3{S}(self->data[1], self->data[2], self->data[3])); {E} inv = aa.inverse(); out->data[0] = inv.angle(); out->data[1] = inv.axis().x(); out->data[2] = inv.axis().y(); out->data[3] = inv.axis().z();"
+      }
+    ],
+    "MatrixX": [
+      {
+        "name": "create",
+        "args": ["rows:int", "cols:int", "out"],
+        "ret": "void",
+        "cpp": "out->rows = rows; out->cols = cols; out->data = new {scalar_cpp}[rows * cols](); "
+      },
+      {
+        "name": "destroy",
+        "args": ["out:self"],
+        "ret": "void",
+        "cpp": "delete[] out->data; out->data = nullptr; out->rows = 0; out->cols = 0;"
+      },
+      {
+        "name": "rows",
+        "args": ["self"],
+        "ret": "int",
+        "cpp": "return self->rows;"
+      },
+      {
+        "name": "cols",
+        "args": ["self"],
+        "ret": "int",
+        "cpp": "return self->cols;"
+      },
+      {
+        "name": "coeff",
+        "args": ["self", "row", "col"],
+        "ret": "scalar",
+        "cpp": "return self->data[col * self->rows + row];"
+      },
+      {
+        "name": "set_coeff",
+        "args": ["out:self", "row", "col", "scalar"],
+        "ret": "void",
+        "cpp": "out->data[col * out->rows + row] = scalar;"
+      },
+      {
+        "name": "set_zero",
+        "args": ["out:self"],
+        "ret": "void",
+        "cpp": "Map<{E}>(out->data, out->rows, out->cols).setZero();"
+      },
+      {
+        "name": "set_identity",
+        "args": ["out:self"],
+        "ret": "void",
+        "cpp": "Map<{E}>(out->data, out->rows, out->cols).setIdentity();"
+      },
+      {
+        "name": "add",
+        "args": ["self", "other", "out"],
+        "ret": "void",
+        "cpp": "Map<{E}>(out->data, out->rows, out->cols) = Map<const {E}>(self->data, self->rows, self->cols) + Map<const {E}>(other->data, other->rows, other->cols);"
+      },
+      {
+        "name": "sub",
+        "args": ["self", "other", "out"],
+        "ret": "void",
+        "cpp": "Map<{E}>(out->data, out->rows, out->cols) = Map<const {E}>(self->data, self->rows, self->cols) - Map<const {E}>(other->data, other->rows, other->cols);"
+      },
+      {
+        "name": "mul",
+        "args": ["self", "other", "out"],
+        "ret": "void",
+        "cpp": "Map<{E}>(out->data, out->rows, out->cols) = Map<const {E}>(self->data, self->rows, self->cols) * Map<const {E}>(other->data, other->rows, other->cols);"
+      },
+      {
+        "name": "scale",
+        "args": ["self", "scalar", "out"],
+        "ret": "void",
+        "cpp": "Map<{E}>(out->data, out->rows, out->cols) = Map<const {E}>(self->data, self->rows, self->cols) * scalar;"
+      },
+      {
+        "name": "transpose",
+        "args": ["self", "out"],
+        "ret": "void",
+        "cpp": "Map<{E}>(out->data, out->rows, out->cols) = Map<const {E}>(self->data, self->rows, self->cols).transpose();"
+      },
+      {
+        "name": "norm",
+        "args": ["self"],
+        "ret": "scalar",
+        "cpp": "return Map<const {E}>(self->data, self->rows, self->cols).norm();"
+      },
+      {
+        "name": "determinant",
+        "args": ["self"],
+        "ret": "scalar",
+        "cpp": "return Map<const {E}>(self->data, self->rows, self->cols).determinant();"
+      },
+      {
+        "name": "trace",
+        "args": ["self"],
+        "ret": "scalar",
+        "cpp": "return Map<const {E}>(self->data, self->rows, self->cols).trace();"
+      },
+      {
+        "name": "mul_vector",
+        "args": ["self", "v:vectorx", "out_vectorx"],
+        "ret": "void",
+        "cpp": "Map<VectorX{s}>(out_vectorx->data, out_vectorx->size) = Map<const {E}>(self->data, self->rows, self->cols) * Map<const VectorX{s}>(v->data, v->size);"
+      }
+    ],
+    "VectorX": [
+      {
+        "name": "create",
+        "args": ["size:int", "out"],
+        "ret": "void",
+        "cpp": "out->size = size; out->data = new {scalar_cpp}[size]();"
+      },
+      {
+        "name": "destroy",
+        "args": ["out:self"],
+        "ret": "void",
+        "cpp": "delete[] out->data; out->data = nullptr; out->size = 0;"
+      },
+      {
+        "name": "size",
+        "args": ["self"],
+        "ret": "int",
+        "cpp": "return self->size;"
+      },
+      {
+        "name": "coeff",
+        "args": ["self", "index"],
+        "ret": "scalar",
+        "cpp": "return self->data[index];"
+      },
+      {
+        "name": "set_coeff",
+        "args": ["out:self", "index", "scalar"],
+        "ret": "void",
+        "cpp": "out->data[index] = scalar;"
+      },
+      {
+        "name": "set_zero",
+        "args": ["out:self"],
+        "ret": "void",
+        "cpp": "Map<{E}>(out->data, out->size).setZero();"
+      },
+      {
+        "name": "add",
+        "args": ["self", "other", "out"],
+        "ret": "void",
+        "cpp": "Map<{E}>(out->data, out->size) = Map<const {E}>(self->data, self->size) + Map<const {E}>(other->data, other->size);"
+      },
+      {
+        "name": "sub",
+        "args": ["self", "other", "out"],
+        "ret": "void",
+        "cpp": "Map<{E}>(out->data, out->size) = Map<const {E}>(self->data, self->size) - Map<const {E}>(other->data, other->size);"
+      },
+      {
+        "name": "scale",
+        "args": ["self", "scalar", "out"],
+        "ret": "void",
+        "cpp": "Map<{E}>(out->data, out->size) = Map<const {E}>(self->data, self->size) * scalar;"
+      },
+      {
+        "name": "dot",
+        "args": ["self", "other"],
+        "ret": "scalar",
+        "cpp": "return Map<const {E}>(self->data, self->size).dot(Map<const {E}>(other->data, other->size));"
+      },
+      {
+        "name": "norm",
+        "args": ["self"],
+        "ret": "scalar",
+        "cpp": "return Map<const {E}>(self->data, self->size).norm();"
+      },
+      {
+        "name": "squared_norm",
+        "args": ["self"],
+        "ret": "scalar",
+        "cpp": "return Map<const {E}>(self->data, self->size).squaredNorm();"
+      },
+      {
+        "name": "normalize",
+        "args": ["self", "out"],
+        "ret": "void",
+        "cpp": "Map<{E}>(out->data, out->size) = Map<const {E}>(self->data, self->size).normalized();"
+      }
+    ]
+  },
+  "tests": {
+    "Matrix": [
+      {
+        "name": "identity",
+        "for": ["2f", "3f", "4f"],
+        "body": "const m = {T}.identity;\ntry expectApprox(1.0, m.get(0, 0));\ntry expectApprox(0.0, m.get(0, 1));"
+      },
+      {
+        "name": "determinant",
+        "for": ["2f", "3f", "4f"],
+        "body": "const m = {T}.identity;\ntry expectApprox(1.0, m.determinant());"
+      },
+      {
+        "name": "inverse",
+        "for": ["2f", "3f", "4f"],
+        "body": "const m = {T}.identity;\nconst inv = m.inverse() orelse return error.NotInvertible;\ntry expectApprox(1.0, inv.get(0, 0));"
+      },
+      {
+        "name": "add",
+        "for": ["2f"],
+        "body": "const a = Matrix2f.identity;\nconst b = Matrix2f.identity;\nconst c = a.add(&b);\ntry expectApprox(2.0, c.get(0, 0));"
+      },
+      {
+        "name": "transpose",
+        "for": ["2f"],
+        "body": "var m = Matrix2f.init(1, 2, 3, 4);\nconst t = m.transpose();\ntry expectApprox(3.0, t.get(0, 1));"
+      },
+      {
+        "name": "mul_vector",
+        "for": ["3f"],
+        "body": "const m = Matrix3f.identity;\nconst v = Vector3f.init(1, 2, 3);\nconst r = m.mulVector(&v);\ntry expectApprox(1.0, r.x());\ntry expectApprox(2.0, r.y());\ntry expectApprox(3.0, r.z());"
+      },
+      {
+        "name": "trace",
+        "for": ["3f"],
+        "body": "const m = Matrix3f.identity;\ntry expectApprox(3.0, m.trace());"
+      },
+      {
+        "name": "coeff",
+        "for": ["2f"],
+        "body": "const m = Matrix2f.init(1, 2, 3, 4);\ntry expectApprox(1.0, m.coeff(0, 0));\ntry expectApprox(2.0, m.coeff(0, 1));"
+      },
+      {
+        "name": "set_coeff",
+        "for": ["2f"],
+        "body": "var m = Matrix2f.zero;\nm.setCoeff(1, 1, 5.0);\ntry expectApprox(5.0, m.coeff(1, 1));"
+      },
+      {
+        "name": "lu_solve",
+        "for": ["2f"],
+        "body": "const a = Matrix2f.init(4, 2, 1, 3);\nconst b = Vector2f.init(10, 7);\nconst x = a.luSolve(&b);\ntry expectApprox(1.6, x.x());\ntry expectApprox(1.8, x.y());"
+      },
+      {
+        "name": "cholesky_solve",
+        "for": ["2f"],
+        "body": "const a = Matrix2f.init(4, 2, 2, 5);\nconst b = Vector2f.init(8, 9);\nconst x = a.choleskySolve(&b) orelse return error.DecompositionFailed;\ntry expectApprox(1.375, x.x());\ntry expectApprox(1.25, x.y());"
+      },
+      {
+        "name": "qr_solve",
+        "for": ["2f"],
+        "body": "const a = Matrix2f.init(4, 2, 1, 3);\nconst b = Vector2f.init(10, 7);\nconst x = a.qrSolve(&b);\ntry expectApprox(1.6, x.x());\ntry expectApprox(1.8, x.y());"
+      },
+      {
+        "name": "svd",
+        "for": ["2f"],
+        "body": "const a = Matrix2f.init(3, 0, 0, 4);\nvar u: Matrix2f = undefined;\nvar s: Vector2f = undefined;\nvar v: Matrix2f = undefined;\na.svd(&u, &s, &v);\ntry expectApprox(4.0, s.x());\ntry expectApprox(3.0, s.y());"
+      },
+      {
+        "name": "eigenvalues",
+        "for": ["2f"],
+        "body": "const a = Matrix2f.init(2, 1, 1, 2);\nconst eig = a.eigenvalues() orelse return error.EigensolverFailed;\ntry expectApprox(1.0, eig.x());\ntry expectApprox(3.0, eig.y());"
+      },
+      {
+        "name": "eigenvectors",
+        "for": ["2f"],
+        "body": "const a = Matrix2f.init(2, 1, 1, 2);\nvar vals: Vector2f = undefined;\nvar vecs: Matrix2f = undefined;\nconst ok = a.eigenvectors(&vals, &vecs);\ntry std.testing.expect(ok);\ntry expectApprox(1.0, vals.x());\ntry expectApprox(3.0, vals.y());"
+      }
+    ],
+    "Vector": [
+      {
+        "name": "dot",
+        "for": ["3f"],
+        "body": "const a = Vector3f.unit_x;\nconst b = Vector3f.unit_y;\ntry expectApprox(0.0, a.dot(&b));"
+      },
+      {
+        "name": "cross",
+        "for": ["3f"],
+        "body": "const x = Vector3f.unit_x;\nconst y = Vector3f.unit_y;\nconst z = x.cross(&y);\ntry expectApprox(1.0, z.z());"
+      },
+      {
+        "name": "norm",
+        "for": ["3f"],
+        "body": "const v = Vector3f.init(3, 4, 0);\ntry expectApprox(5.0, v.norm());"
+      },
+      {
+        "name": "normalize",
+        "for": ["3f"],
+        "body": "const v = Vector3f.init(3, 0, 0);\nconst n = v.normalize();\ntry expectApprox(1.0, n.x());"
+      },
+      {
+        "name": "operations",
+        "for": ["2f"],
+        "body": "const a = Vector2f.init(3, 4);\ntry expectApprox(5.0, a.norm());\ntry expectApprox(25.0, a.squaredNorm());"
+      },
+      {
+        "name": "add_sub",
+        "for": ["2f"],
+        "body": "const a = Vector2f.init(1, 2);\nconst b = Vector2f.init(3, 4);\nconst c = a.add(&b);\ntry expectApprox(4.0, c.x());\nconst d = c.sub(&a);\ntry expectApprox(3.0, d.x());"
+      },
+      {
+        "name": "scale",
+        "for": ["3f"],
+        "body": "const v = Vector3f.init(1, 2, 3);\nconst s = v.scale(2.0);\ntry expectApprox(2.0, s.x());\ntry expectApprox(4.0, s.y());"
+      },
+      {
+        "name": "coeff",
+        "for": ["3f"],
+        "body": "const v = Vector3f.init(1, 2, 3);\ntry expectApprox(1.0, v.coeff(0));\ntry expectApprox(2.0, v.coeff(1));"
+      },
+      {
+        "name": "set_coeff",
+        "for": ["2f"],
+        "body": "var v = Vector2f.zero;\nv.setCoeff(0, 7.0);\ntry expectApprox(7.0, v.coeff(0));"
+      }
+    ],
+    "Quaternion": [
+      {
+        "name": "identity",
+        "for": ["f"],
+        "body": "const q = Quaternionf.identity;\ntry expectApprox(0.0, q.x());\ntry expectApprox(0.0, q.y());\ntry expectApprox(0.0, q.z());\ntry expectApprox(1.0, q.w());"
+      },
+      {
+        "name": "rotation",
+        "for": ["f"],
+        "body": "const axis = Vector3f.unit_z;\nconst q = Quaternionf.fromAxisAngle(&axis, std.math.pi / 2.0);\nconst v = Vector3f.unit_x;\nconst r = q.rotateVector(&v);\ntry expectApprox(0.0, r.x());\ntry expectApprox(1.0, r.y());"
+      },
+      {
+        "name": "mul",
+        "for": ["f"],
+        "body": "const a = Quaternionf.identity;\nconst b = Quaternionf.identity;\nconst c = a.mul(&b);\ntry expectApprox(1.0, c.w());"
+      },
+      {
+        "name": "conjugate",
+        "for": ["f"],
+        "body": "const q = Quaternionf.init(0.5, 0.5, 0.5, 0.5);\nconst c = q.conjugate();\ntry expectApprox(-0.5, c.x());\ntry expectApprox(0.5, c.w());"
+      },
+      {
+        "name": "normalize",
+        "for": ["f"],
+        "body": "const q = Quaternionf.init(0, 0, 0, 2);\nconst n = q.normalize();\ntry expectApprox(1.0, n.norm());"
+      },
+      {
+        "name": "to_from_matrix",
+        "for": ["f"],
+        "body": "const axis = Vector3f.unit_z;\nconst q1 = Quaternionf.fromAxisAngle(&axis, std.math.pi / 4.0);\nconst m = q1.toRotationMatrix();\nconst q2 = Quaternionf.fromRotationMatrix(&m);\ntry expectApprox(q1.w(), q2.w());"
+      },
+      {
+        "name": "slerp",
+        "for": ["f"],
+        "body": "const a = Quaternionf.identity;\nconst axis = Vector3f.unit_z;\nconst b = Quaternionf.fromAxisAngle(&axis, std.math.pi);\nconst mid = a.slerp(&b, 0.5);\ntry expectApprox(0.7071, @abs(mid.w()));"
+      },
+      {
+        "name": "accessors",
+        "for": ["f"],
+        "body": "const q = Quaternionf.init(1, 2, 3, 4);\ntry expectApprox(1.0, q.x());\ntry expectApprox(2.0, q.y());\ntry expectApprox(3.0, q.z());\ntry expectApprox(4.0, q.w());"
+      }
+    ],
+    "AngleAxis": [
+      {
+        "name": "basic",
+        "for": ["f"],
+        "body": "const axis = Vector3f.unit_z;\nconst aa = AngleAxisf.fromAngleAxis(1.5, &axis);\ntry expectApprox(1.5, aa.angle());\nconst a = aa.axis();\ntry expectApprox(1.0, a.z());"
+      },
+      {
+        "name": "to_quaternion",
+        "for": ["f"],
+        "body": "const axis = Vector3f.unit_z;\nconst aa = AngleAxisf.fromAngleAxis(std.math.pi / 2.0, &axis);\nconst q = aa.toQuaternion();\ntry expectApprox(0.7071, @abs(q.w()));"
+      },
+      {
+        "name": "to_matrix",
+        "for": ["f"],
+        "body": "const axis = Vector3f.unit_z;\nconst aa = AngleAxisf.fromAngleAxis(0.0, &axis);\nconst m = aa.toRotationMatrix();\ntry expectApprox(1.0, m.get(0, 0));"
+      },
+      {
+        "name": "from_quaternion",
+        "for": ["f"],
+        "body": "const q = Quaternionf.identity;\nconst aa = AngleAxisf.fromQuaternion(&q);\ntry expectApprox(0.0, aa.angle());"
+      },
+      {
+        "name": "inverse",
+        "for": ["f"],
+        "body": "const axis = Vector3f.unit_z;\nconst aa = AngleAxisf.fromAngleAxis(1.0, &axis);\nconst inv = aa.inverse();\ntry expectApprox(-1.0, inv.angle());"
+      }
+    ],
+    "MatrixX": [
+      {
+        "name": "init_c",
+        "for": ["f"],
+        "body": "var m = MatrixXf.initC(3, 3);\ndefer m.deinitC();\ntry std.testing.expectEqual(@as(usize, 3), m.rowCount());\ntry std.testing.expectEqual(@as(usize, 3), m.colCount());"
+      },
+      {
+        "name": "set_get",
+        "for": ["f"],
+        "body": "var m = MatrixXf.initC(2, 2);\ndefer m.deinitC();\nm.set(0, 0, 1.0);\nm.set(0, 1, 2.0);\nm.set(1, 0, 3.0);\nm.set(1, 1, 4.0);\ntry expectApprox(1.0, m.get(0, 0));\ntry expectApprox(2.0, m.get(0, 1));\ntry expectApprox(3.0, m.get(1, 0));\ntry expectApprox(4.0, m.get(1, 1));"
+      },
+      {
+        "name": "identity",
+        "for": ["f"],
+        "body": "var m = MatrixXf.initC(3, 3);\ndefer m.deinitC();\nm.setIdentity();\ntry expectApprox(1.0, m.get(0, 0));\ntry expectApprox(0.0, m.get(0, 1));\ntry expectApprox(1.0, m.get(1, 1));\ntry expectApprox(1.0, m.get(2, 2));"
+      },
+      {
+        "name": "add",
+        "for": ["f"],
+        "body": "var a = MatrixXf.initC(2, 2);\ndefer a.deinitC();\na.setIdentity();\nvar b = MatrixXf.initC(2, 2);\ndefer b.deinitC();\nb.setIdentity();\nvar c = MatrixXf.initC(2, 2);\ndefer c.deinitC();\na.add(&b, &c);\ntry expectApprox(2.0, c.get(0, 0));\ntry expectApprox(0.0, c.get(0, 1));"
+      },
+      {
+        "name": "determinant",
+        "for": ["f"],
+        "body": "var m = MatrixXf.initC(2, 2);\ndefer m.deinitC();\nm.set(0, 0, 1.0);\nm.set(0, 1, 2.0);\nm.set(1, 0, 3.0);\nm.set(1, 1, 4.0);\ntry expectApprox(-2.0, m.determinant());"
+      },
+      {
+        "name": "mul_vector",
+        "for": ["f"],
+        "body": "var m = MatrixXf.initC(2, 2);\ndefer m.deinitC();\nm.setIdentity();\nvar v = VectorXf.initC(2);\ndefer v.deinitC();\nv.set(0, 3.0);\nv.set(1, 4.0);\nvar out = VectorXf.initC(2);\ndefer out.deinitC();\nm.mulVector(&v, &out);\ntry expectApprox(3.0, out.get(0));\ntry expectApprox(4.0, out.get(1));"
+      }
+    ],
+    "VectorX": [
+      {
+        "name": "init_c",
+        "for": ["f"],
+        "body": "var v = VectorXf.initC(5);\ndefer v.deinitC();\ntry std.testing.expectEqual(@as(usize, 5), v.len());"
+      },
+      {
+        "name": "set_get",
+        "for": ["f"],
+        "body": "var v = VectorXf.initC(3);\ndefer v.deinitC();\nv.set(0, 1.0);\nv.set(1, 2.0);\nv.set(2, 3.0);\ntry expectApprox(1.0, v.get(0));\ntry expectApprox(2.0, v.get(1));\ntry expectApprox(3.0, v.get(2));"
+      },
+      {
+        "name": "dot",
+        "for": ["f"],
+        "body": "var a = VectorXf.initC(3);\ndefer a.deinitC();\na.set(0, 1.0);\na.set(1, 2.0);\na.set(2, 3.0);\nvar b = VectorXf.initC(3);\ndefer b.deinitC();\nb.set(0, 4.0);\nb.set(1, 5.0);\nb.set(2, 6.0);\ntry expectApprox(32.0, a.dot(&b));"
+      },
+      {
+        "name": "norm",
+        "for": ["f"],
+        "body": "var v = VectorXf.initC(2);\ndefer v.deinitC();\nv.set(0, 3.0);\nv.set(1, 4.0);\ntry expectApprox(5.0, v.norm());"
+      },
+      {
+        "name": "add",
+        "for": ["f"],
+        "body": "var a = VectorXf.initC(2);\ndefer a.deinitC();\na.set(0, 1.0);\na.set(1, 2.0);\nvar b = VectorXf.initC(2);\ndefer b.deinitC();\nb.set(0, 3.0);\nb.set(1, 4.0);\nvar c = VectorXf.initC(2);\ndefer c.deinitC();\na.add(&b, &c);\ntry expectApprox(4.0, c.get(0));\ntry expectApprox(6.0, c.get(1));"
+      }
+    ]
+  }
+}
